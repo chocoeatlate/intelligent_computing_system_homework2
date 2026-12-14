@@ -1,0 +1,34 @@
+# Exact upstream weights are too large for Git. GitHub Release stores their bytes.
+/models/**/*.safetensors
+/models/**/.cache/
+/data/**/.cache/
+/release-assets/
+*.incomplete
+*.reconstructing
+
+# Local runtime, private settings and credentials.
+/envs/
+/pkgs/
+/wheel-cache/
+/cache/
+/home/
+/tmp/
+/env.sh
+/condarc
+.env
+.env.*
+*.whl
+*.pem
+*.key
+__pycache__/
+.pytest_cache/
+
+# The experiment write-up is kept on the user's local computer.
+/experiment.md
+
+# Generated run records, reports, installation and profiling logs stay on mastlab8.
+/runs/
+/exports/
+/notes/*
+!/notes/course-map.md
+*.log

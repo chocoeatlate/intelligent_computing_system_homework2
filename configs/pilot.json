@@ -1,0 +1,16 @@
+{
+  "seed": 20261213,
+  "dtype": "bfloat16",
+  "backend": "sdpa",
+  "min_visual_tokens": 64,
+  "max_visual_tokens": 512,
+  "reference_max_visual_tokens": 1024,
+  "budget_mib": 64,
+  "sensitivity_mib": [16, 256],
+  "history_size": 64,
+  "warmups": 5,
+  "replays": 6,
+  "full_replays": 3,
+  "max_new_tokens": 32,
+  "prompt_suffix": "Answer with a single word, short phrase, or number. Do not explain."
+}

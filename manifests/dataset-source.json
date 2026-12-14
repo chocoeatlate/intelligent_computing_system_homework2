@@ -1,0 +1,24 @@
+{
+  "repo": "HuggingFaceM4/ChartQA",
+  "sha": "b605b6e08b57faf4359aeb2fe6a3ca595f99b6c5",
+  "files": [
+    {
+      "name": "README.md",
+      "bytes": 852,
+      "sha256": "b472dec95769eeda282ccb070b2820b80035f2be5181547d10ed300772adc666",
+      "upstream_lfs_sha256": null
+    },
+    {
+      "name": "data/test-00000-of-00001-e2cd0b7a0f9eb20d.parquet",
+      "bytes": 68898419,
+      "sha256": "efcf31333368c485eb569ec7bd4cc3694bd0e8e1a06c503124b51d27c924491d",
+      "upstream_lfs_sha256": "efcf31333368c485eb569ec7bd4cc3694bd0e8e1a06c503124b51d27c924491d"
+    },
+    {
+      "name": "data/val-00000-of-00001-0f11003c77497969.parquet",
+      "bytes": 50225558,
+      "sha256": "de58d649aaac8343e6a3fa5ab362a0458d5b5374f4112a95fea5d1d9253dd86e",
+      "upstream_lfs_sha256": "de58d649aaac8343e6a3fa5ab362a0458d5b5374f4112a95fea5d1d9253dd86e"
+    }
+  ]
+}
