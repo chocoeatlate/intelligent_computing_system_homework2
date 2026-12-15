@@ -1,4 +1,4 @@
-"""Restore the exact experiment inputs from GitHub release parts or a local copy."""
+"""Restore the four Qwen3-VL weight shards from this GitHub release or local parts."""
 
 import argparse
 import hashlib
@@ -12,7 +12,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path, PurePosixPath
 
-ROOT = Path.cwd()
+ROOT = Path(__file__).resolve().parent
 BUF = 8 * 2**20
 HOST = "https://github.com/chocoeatlate/intelligent_computing_system_homework2/releases/download"
 
@@ -35,9 +35,9 @@ def download(url, path, spec):
     for attempt in range(5):
         try:
             start = tmp.stat().st_size if tmp.is_file() else 0
-            req = urllib.request.Request(url, headers={"User-Agent":"q3vl-study-offline-restore/1",
+            req = urllib.request.Request(url, headers={"User-Agent":"qwen3-vl-weight-restore/1",
                                                        "Range": f"bytes={start}-"} if start else
-                                        {"User-Agent":"q3vl-study-offline-restore/1"})
+                                        {"User-Agent":"qwen3-vl-weight-restore/1"})
             if start == spec["size"] and valid(tmp, spec):
                 tmp.replace(path)
                 return
@@ -70,7 +70,7 @@ def download(url, path, spec):
 
 def target_path(root, name):
     rel = PurePosixPath(name)
-    if rel.is_absolute() or ".." in rel.parts or not rel.parts or rel.parts[0] not in ("models","data"):
+    if rel.is_absolute() or ".." in rel.parts or not rel.parts or rel.parts[0] != "models":
         raise ValueError(f"Unexpected input path: {name}")
     target = root.joinpath(*rel.parts)
     if root not in target.resolve().parents:
@@ -94,18 +94,17 @@ def main():
     parser.add_argument("--download", action="store_true",
                         help="Download missing assets from this repository's GitHub release")
     parser.add_argument("--workers", type=int, default=6, help="Parallel GitHub downloads")
-    parser.add_argument("--workspace", type=Path, default=ROOT,
-                        help="Directory where models/ and data/ are restored")
-    parser.add_argument("--only-metadata", action="store_true",
-                        help="Validate restoration of small files without restoring weight shards")
     args = parser.parse_args()
-    manifest = json.loads((Path(__file__).resolve().parents[1]
-                           / "manifests/offline-release.json").read_text(encoding="utf-8"))
-    verify_plan(manifest["files"])
-    root = args.workspace.resolve()
+    root = ROOT
     folder = args.assets.resolve()
-    selected = [file for file in manifest["files"] if not args.only_metadata or
-                not file["path"].endswith((".safetensors",".parquet"))]
+    manifest = json.loads((root / "manifests/offline-release.json").read_text(encoding="utf-8"))
+    revision = (root / "manifests/model-revision.txt").read_text().strip()
+    prefix = f"models/{revision}/"
+    selected = [f for f in manifest["files"]
+                if f["path"].startswith(prefix) and f["path"].endswith(".safetensors")]
+    if len(selected) != 4:
+        raise ValueError("Expected four original Qwen3-VL-8B-Instruct weight shards")
+    verify_plan(selected)
     if args.download:
         folder.mkdir(parents=True,exist_ok=True)
 
@@ -129,6 +128,8 @@ def main():
         temporary = out.with_suffix(out.suffix + ".reconstructing")
         out.parent.mkdir(parents=True,exist_ok=True)
         combined = hashlib.sha256()
+        if temporary.exists():
+            raise FileExistsError(f"Unfinished restoration: {temporary}")
         try:
             with temporary.open("xb") as output:
                 for spec in file["parts"]:

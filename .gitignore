@@ -1,4 +1,4 @@
-# Exact upstream weights are too large for Git. GitHub Release stores their bytes.
+# Large weight shards live in GitHub Releases. Track the original model metadata.
 /models/**/*.safetensors
 /models/**/.cache/
 /data/**/.cache/
@@ -6,29 +6,30 @@
 *.incomplete
 *.reconstructing
 
-# Local runtime, private settings and credentials.
+# Machine-local Python environments, download caches and temporary files.
 /envs/
 /pkgs/
 /wheel-cache/
 /cache/
 /home/
 /tmp/
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.whl
+
+# Local settings, keys and credentials.
 /env.sh
 /condarc
 .env
 .env.*
-*.whl
 *.pem
 *.key
-__pycache__/
-.pytest_cache/
 
-# The experiment write-up is kept on the user's local computer.
+# Private records and generated files stay outside the distribution.
 /experiment.md
-
-# Generated run records, reports, installation and profiling logs stay on the school research group server.
 /runs/
 /exports/
-/notes/*
-!/notes/course-map.md
+/notes/
 *.log

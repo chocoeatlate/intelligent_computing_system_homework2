@@ -1,46 +1,62 @@
 # 多模态AI大模型的智能计算系统设计
 
-《智能计算系统》第二次作业选题二。使用学校课题组的服务器对 Qwen3-VL-8B-Instruct 进行 ChartQA 图表问答实验，比较原生推理、首次访问就缓存四路视觉特征，以及第二次访问才缓存的策略。E0–E4 的原始实测来自服务器的单张 RTX 4090。
+《智能计算系统》第二次作业选题二。具体选题为 **面向 Qwen3-VL-8B-Instruct 图表问答的跨请求视觉特征缓存设计**。报告讨论同一张图被反复提问时，哪些计算可以复用。仓库提供原模型的单图问答示例，运行时使用 Transformers 的标准推理流程。
 
-| 路径 | 内容 |
+[Qwen3-VL-8B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct) 是一个稠密多模态指令模型。视觉编码器提取图像信息，合并器将它转换成语言模型可用的向量。Qwen3 解码器结合这些向量和问题文字，逐步生成回答。模型结构见 [Qwen3-VL 技术报告](https://arxiv.org/abs/2511.21631v2)。
+
+## 仓库结构
+
+| 文件或目录 | 用途 |
 |---|---|
-| study/、configs/ | 实验代码、Val pilot 及字段完整的冻结配置 |
-| requirements.txt | 原实验的精确 Python 依赖版本，含 CUDA 版 PyTorch 索引 |
-| manifests/ | 官方上游版本、完整文件 SHA-256、GitHub 资产及分片摘要 |
-| notes/、licenses/ | 课程映射及上游许可 |
-| models/ | 原模型配置、tokenizer 和权重说明 |
-| data/ | 实验使用的 ChartQA Val 和 Test 原始 Parquet |
-| GitHub Release | 四个原始 safetensors 的传输分片 |
+| [inference.py](inference.py) | 加载本地模型，处理一张图片和一条问题，输出回答 |
+| [example.png](example.png) | ChartQA 验证集第 1 条记录的原图，供示例直接读取 |
+| [requirements.txt](requirements.txt) | Python 依赖及 CUDA 版 PyTorch 安装源 |
+| [restore.py](restore.py) | 从 GitHub Release 或本地分片恢复四个原版权重文件 |
+| [models/](models/) | 模型配置、图像处理器、分词器、对话模板和权重放置位置 |
+| [manifests/](manifests/) | 上游版本、文件列表及权重分片清单 |
+| [data/](data/) | 保存的 ChartQA 原始 Val、Test 数据。示例无需读取 Parquet |
+| [licenses/](licenses/) | 模型和数据的来源及许可 |
 
-[repro-offline-v1](https://github.com/chocoeatlate/intelligent_computing_system_homework2/releases/tag/repro-offline-v1) 提供原版权重。单个文件约 2.7–5.0 GB，普通 Git 提交无法容纳。恢复程序只下载缺失文件，按原文件名重组并校验 SHA-256。已随仓库提供的数据及模型配置也会做同样的完整性校验。
+## 环境与安装
 
-## 复现
+在仓库根目录使用 Linux、Python 3.11 和支持 BF16 的 NVIDIA GPU。示例在学校课题组的服务器上使用单张 24 GB RTX 4090 运行。需要兼容 CUDA 12.6 版 PyTorch 的驱动。大图和长回答会占用更多显存。
 
-使用 Linux x86_64、Python 3.11 和支持原生 BF16 的 NVIDIA GPU。原实验用单张 24 GiB RTX 4090、驱动 535.230.02 与 PyTorch 2.8.0+cu126。新机器需要已安装兼容驱动及足够显存，并支持 nvidia-smi。保存本仓库源码，进入仓库根目录，在自己的 Python 环境中执行以下命令。首次安装依赖需要对应安装包。已有离线 wheel 目录时，可使用第二条命令替代第一条。
-
-~~~text
+```bash
 python -m pip install -r requirements.txt
-python -m pip install --no-index --find-links /path/to/local/wheels -r requirements.txt
-python -m pip check
-~~~
+```
 
-选择以下一种输入准备方式。第一条只通过本 GitHub 仓库下载发布资产。第二条使用已下载到本地目录的 Release 权重分片，重组过程离线执行。
+如已备好全部依赖的离线安装包，可改用 `python -m pip install --no-index --find-links /path/to/wheels -r requirements.txt`。
 
-~~~text
-python -m study.restore --download --assets release-assets
-python -m study.restore --assets /path/to/downloaded/release-assets
-~~~
+## 准备模型权重
 
-把 GPU-UUID、批次名和 pilot 运行目录替换成本次执行的实际值。先检验一次视觉回答，E0 通过后再冻结方案，并运行完整矩阵。运行记录和生成的图表会写入本机的 runs/ 和 exports/。
+仓库已包含 [指定版本](manifests/model-revision.txt) 的配置和分词器。四个原始 safetensors 文件存放在 [GitHub Release](https://github.com/chocoeatlate/intelligent_computing_system_homework2/releases/tag/repro-offline-v1)。首次运行可用以下命令从本仓库下载并重组权重。保留下载分片和重组文件时，建议准备约 40 GB 磁盘空间。
 
-~~~text
-python -m study.reproduce smoke --gpu GPU-UUID
-python -m study.reproduce run --stage E0 --config configs/pilot.json --gpu GPU-UUID --batch repro-val
-python -m study.reproduce freeze --pilot-run runs/repro-val/E0-ACTUAL-ID --out configs/repro-frozen.json
-python -m study.reproduce run --stage E1,E2 --config configs/repro-frozen.json --gpu GPU-UUID --batch repro-test
-python -m study.reproduce run --stage E3 --config configs/repro-frozen.json --gpu GPU-UUID --batch repro-test
-python -m study.reproduce run --stage E4 --config configs/repro-frozen.json --gpu GPU-UUID --batch repro-test
-python -m study.reproduce summarize --batch repro-test
-~~~
+```bash
+python restore.py --download
+```
 
-原始运行日志由服务器保留。许可与发布内容的对应关系见 [上游说明](licenses/README.md)。
+已有分片时，将 Release 中的 36 个权重分片放在同一目录，使用以下离线命令。两种方式都会按清单核对文件，把四个权重文件放在 `models/<版本号>/` 的配置文件旁。
+
+```bash
+python restore.py --assets /path/to/release-assets
+```
+
+已有完整模型目录时可以跳过恢复步骤，在推理命令中加上 `--model-dir /path/to/Qwen3-VL-8B-Instruct`。推理过程只读取本地文件。
+
+## 单图问答
+
+直接执行 `python inference.py` 会使用示例图、默认问题和第 0 张可见 GPU。也可以像下面这样显式指定输入和设备。
+
+```bash
+python inference.py --image example.png --question "图中蓝色折线在哪一年达到最高点？只回答年份。" --gpu 1
+```
+
+这次在服务器上得到的回答为 `2006`。只有一张可见显卡时，请使用 `--gpu 0`。换成自己的图片和问题时，可用 `--max-new-tokens` 指定回答长度上限。
+
+```bash
+python inference.py --image /path/to/chart.png --question "这张图的横轴表示什么？" --gpu 0 --max-new-tokens 128
+```
+
+## 报告中的 DLP 设计思路
+
+同图换题时，视觉编码器的输入可以保持不变。方案由 CPU 在主存中管理图片标识、访问顺序和字节数，GPU 在显存中成组保留主视觉特征和三路 DeepStack 特征。可按场景选择首次或再次访问时写入，空间不足时先淘汰最久未使用的条目。新问题仍需按自己的图像位置和文本完成图文融合与回答生成。跨请求复用只在报告中讨论，`inference.py` 每次都调用原模型处理图片。
