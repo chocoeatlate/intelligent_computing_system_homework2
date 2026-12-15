@@ -1,7 +1,8 @@
 # Large weight shards live in GitHub Releases. Track the original model metadata.
 /models/**/*.safetensors
 /models/**/.cache/
-/data/**/.cache/
+/data/*
+!/data/example.png
 /release-assets/
 *.incomplete
 *.reconstructing

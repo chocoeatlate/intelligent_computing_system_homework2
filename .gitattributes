@@ -1,12 +1,5 @@
 *.py text eol=lf
 *.md text eol=lf
 *.json text eol=lf
-*.jsonl text eol=lf
-*.csv text eol=lf
-exports/** -text
-runs/** -text
-notes/** -text
-manifests/** -text
-
 models/** -text
 data/** -text
