@@ -26,7 +26,7 @@ __pycache__/
 # The experiment write-up is kept on the user's local computer.
 /experiment.md
 
-# Generated run records, reports, installation and profiling logs stay on mastlab8.
+# Generated run records, reports, installation and profiling logs stay on the school research group server.
 /runs/
 /exports/
 /notes/*
