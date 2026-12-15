@@ -7,13 +7,13 @@ import torch
 from PIL import Image
 from transformers import AutoProcessor, Qwen3VLForConditionalGeneration
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 REVISION = (ROOT / "manifests/model-revision.txt").read_text().strip()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--image", type=Path, default=ROOT / "example.png")
+    parser.add_argument("--image", type=Path, default=ROOT / "data" / "example.png")
     parser.add_argument("--question", default="图中蓝色折线在哪一年达到最高点？只回答年份。")
     parser.add_argument("--model-dir", type=Path, default=ROOT / "models" / REVISION)
     parser.add_argument("--gpu", type=int, default=0, help="可见 CUDA 设备的编号")

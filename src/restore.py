@@ -12,7 +12,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path, PurePosixPath
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 BUF = 8 * 2**20
 HOST = "https://github.com/chocoeatlate/intelligent_computing_system_homework2/releases/download"
 
